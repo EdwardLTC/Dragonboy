@@ -7,6 +7,7 @@ final class ProcessManager {
     weak var store: AccountStore?
 
     private var socketServers: [UUID: SocketServer] = [:]
+    private var gamePIDs: [UUID: Int32] = [:]
 
     func launch(account: Account) throws {
         let server = SocketServer(accountID: account.id,
@@ -27,11 +28,13 @@ final class ProcessManager {
         args.append("-password")
         args.append(account.password)
 
-        do {
-            try Launcher.launch(bundlePath: Launcher.defaultBundlePath, args: args)
-        } catch {
-            server.stop()
-            throw error
+        let pid = try Launcher.launch(bundlePath: Launcher.defaultBundlePath, args: args)
+
+        // Track the PID and start resource monitoring
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            self.gamePIDs[account.id] = Int32(pid)
+            ResourceMonitor.shared.startMonitoring(accountID: account.id, pid: Int32(pid))
         }
 
         DispatchQueue.main.async { [weak self] in
@@ -42,6 +45,10 @@ final class ProcessManager {
 
     func stop(account: Account) {
         let accountID = account.id
+
+        // Stop resource monitoring
+        ResourceMonitor.shared.stopMonitoring(accountID: accountID)
+        gamePIDs.removeValue(forKey: accountID)
 
         if let server = socketServers[accountID] {
             server.broadcastEvent("stop", data: ["action":"stop"])
@@ -56,6 +63,10 @@ final class ProcessManager {
 
     private func handleSocketDisconnected(accountID: UUID) {
         print("[ProcessManager] Socket disconnected for \(accountID) – cleaning up")
+
+        // Stop resource monitoring
+        ResourceMonitor.shared.stopMonitoring(accountID: accountID)
+        gamePIDs.removeValue(forKey: accountID)
 
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }

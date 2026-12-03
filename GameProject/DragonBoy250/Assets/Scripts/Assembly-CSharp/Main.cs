@@ -343,10 +343,10 @@ public class Main : MonoBehaviour
 		isResume = false;
 		if (paused)
 		{
-			if (GameCanvas.isWaiting())
-			{
-				isQuitApp = true;
-			}
+			// if (GameCanvas.isWaiting())
+			// {
+			// 	isQuitApp = true;
+			// }
 		}
 		else
 		{

@@ -38,6 +38,29 @@ struct AccountRowView: View {
 
             Spacer(minLength: 8)
 
+            // Resource usage indicators
+            if let usage = store.resourceUsageMap[account.id] {
+                VStack(alignment: .trailing, spacing: 1) {
+                    HStack(spacing: 3) {
+                        Image(systemName: "cpu")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                        Text(usage.cpuString)
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(usage.cpuPercent > 80 ? .orange : .secondary)
+                    }
+                    HStack(spacing: 3) {
+                        Image(systemName: "memorychip")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                        Text(usage.memoryString)
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .frame(width: 70, alignment: .trailing)
+            }
+
             if store.launching.contains(account.id) {
                 ProgressView()
                     .controlSize(.small)

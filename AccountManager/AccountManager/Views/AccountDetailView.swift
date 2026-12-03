@@ -33,6 +33,8 @@ struct AccountDetailView: View {
             VStack(alignment: .leading, spacing: 24) {
                 accountHeader
 
+                resourceUsageSection
+            
                 if let info = liveAccount.characterInfo {
                     characterOverview(info)
                     vitals(info)
@@ -184,6 +186,29 @@ struct AccountDetailView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
+    }
+
+    private var resourceUsageSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("Resource Usage", systemImage: "chart.scroll")
+                .font(.headline)
+
+            if let usage = store.resourceUsageMap[account.id] {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 12)], spacing: 12) {
+                    metric("CPU", value: usage.cpuString, icon: "cpu")
+                    metric("Memory", value: usage.memoryString, icon: "memorychip")
+                }
+                Text("Updated \(usage.lastUpdated, format: .dateTime.hour().minute().second())")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                Text("Launch the game to see resource usage.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(18)
+        .background(.quaternary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private var accountSettings: some View {

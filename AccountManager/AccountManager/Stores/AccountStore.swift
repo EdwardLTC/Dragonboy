@@ -4,11 +4,15 @@ import Combine
 final class AccountStore: ObservableObject {
     @Published private(set) var accounts: [Account] = []
     @Published var launching: Set<UUID> = []
+    
+    /// Runtime-only resource usage for active game processes (not persisted).
+    @Published private(set) var resourceUsageMap: [UUID: ResourceUsage] = [:]
 
     private let fileURL: URL
     private var socketObserver: NSObjectProtocol?
     private var connectObserver: NSObjectProtocol?
     private var disconnectObserver: NSObjectProtocol?
+    private var resourceUsageObserver: NSObjectProtocol?
 
     init() {
         let fm = FileManager.default
@@ -26,12 +30,14 @@ final class AccountStore: ObservableObject {
         load()
         observeSocketMessages()
         observeSocketConnection()
+        observeResourceUsage()
     }
 
     deinit {
         if let obs = socketObserver { NotificationCenter.default.removeObserver(obs) }
         if let obs = connectObserver { NotificationCenter.default.removeObserver(obs) }
         if let obs = disconnectObserver { NotificationCenter.default.removeObserver(obs) }
+        if let obs = resourceUsageObserver { NotificationCenter.default.removeObserver(obs) }
     }
 
     // MARK: - Socket connection observation
@@ -60,6 +66,23 @@ final class AccountStore: ObservableObject {
                     self.accounts[idx].connectionStatus = .disconnected
                 }
                 self.launching.remove(accountID)
+            }
+        }
+    }
+
+    // MARK: - Resource usage observation
+
+    private func observeResourceUsage() {
+        resourceUsageObserver = NotificationCenter.default.addObserver(
+            forName: .resourceUsageUpdated, object: nil, queue: nil
+        ) { [weak self] note in
+            guard let self = self,
+                  let info = note.userInfo,
+                  let accountID = info["accountID"] as? UUID,
+                  let resourceUsage = info["resourceUsage"] as? ResourceUsage else { return }
+
+            DispatchQueue.main.async {
+                self.resourceUsageMap[accountID] = resourceUsage
             }
         }
     }
@@ -208,6 +231,7 @@ final class AccountStore: ObservableObject {
                 self.accounts[idx].connectionStatus = .disconnected
                 self.save()
             }
+            self.resourceUsageMap.removeValue(forKey: accountID)
             self.launching.remove(accountID)
         }
     }
