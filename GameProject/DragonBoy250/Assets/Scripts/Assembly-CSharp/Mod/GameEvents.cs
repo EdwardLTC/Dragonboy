@@ -1097,10 +1097,13 @@ namespace Mod
 		internal static bool OnSkillPaint(Skill skill, int x, int y, mGraphics g)
 		{
 			if (!HideGameUI.isEnabled)
+			{
 				SmallImage.drawSmallImage(g, skill.template.iconId, x, y, 0, StaticObj.VCENTER_HCENTER);
+			}
 			long coolingDown = mSystem.currentTimeMillis() - skill.lastTimeUseThisSkill;
 			if (coolingDown < skill.coolDown)
 			{
+				skill.paintCanNotUseSkill = true;
 				float opacity = .6f;
 				int realX = x - 11;
 				int realY = y - 11;

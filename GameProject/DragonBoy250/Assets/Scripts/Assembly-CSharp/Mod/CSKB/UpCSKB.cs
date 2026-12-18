@@ -1,25 +1,26 @@
+using System;
 using System.Collections.Generic;
 using Mod.CustomPanel;
-using Mod.ModMenu;
-using UnityEngine;
 
 namespace Mod.CSKB
 {
+	internal class CSBKPanelItem
+	{
+		public string Name { get; set; }
+		public string Description { get; set; }
+		public Action OnClick { get; set; }
+		public bool IsInput { get; set; }
+	}
+
 	public static class UpCSKB
 	{
 		const string RMS_ACTION_ON_FULL_BAG = "upcskb_action_on_full_bag";
 		const string RMS_MONEY_TO_DEPOSIT = "upcskb_price_for_deposit";
 
 		public static ActionOnFullBag actionOnFullBag = ActionOnFullBag.Sell;
-		public static int moneyToDeposit = 40_000_000;
+		public static int moneyToDeposit = 400_000_000;
 
-		static ModMenuItemValues[] modMenuItemValues;
-		static ModMenuItemFunction[] modMenuItemFunctions;
-
-		static readonly GUIStyle style = new GUIStyle
-		{
-			font = Resources.Load<Font>($"FontSys/x{mGraphics.zoomLevel}/chelthm")
-		};
+		static readonly List<CSBKPanelItem> panelItems = new List<CSBKPanelItem>();
 
 		static UpCSKB()
 		{
@@ -28,7 +29,7 @@ namespace Mod.CSKB
 
 		internal static void ShowMenu()
 		{
-			BuildMenuItems();
+			LoadItems();
 
 			CustomPanelMenu.Show(new CustomPanelMenuConfig
 			{
@@ -39,146 +40,80 @@ namespace Mod.CSKB
 			});
 		}
 
-		static void BuildMenuItems()
+		static void LoadItems()
 		{
-			List<ModMenuItemValues> values = new List<ModMenuItemValues>();
-			List<ModMenuItemFunction> functions = new List<ModMenuItemFunction>();
 
-			// Action on full bag - cycle through options
-			values.Add(new ModMenuItemValues(new ModMenuItemValuesConfig
+			panelItems.Clear();
+
+			panelItems.Add(new CSBKPanelItem
 			{
-				ID = "UpCSKB_ActionOnFullBag",
-				Title = "Khi x999 cskb",
-				Description = "Action to take when CSKB reaches x999",
-				Values = new[]
-				{
-					"Chuyển vào rương", "Kí gửi", "Bán vào cửa hàng"
-				},
-				GetValueFunc = () => (int)actionOnFullBag,
-				SetValueAction = v => ApplyActionOnFullBag((ActionOnFullBag)(int)v, true, true),
-				RMSName = RMS_ACTION_ON_FULL_BAG
-			}));
+				Name = "Khi x999 cskb " + CurrentActionOnFullBagToString(),
+				Description = "Hành động khi đủ 999 CSKB",
+				OnClick = ApplyActionOnFullBag,
+				IsInput = false
+			});
 
-			// Deposit amount - only show when action is Deposit
-			if (actionOnFullBag == ActionOnFullBag.Deposit)
+			panelItems.Add(new CSBKPanelItem
 			{
-				functions.Add(new ModMenuItemFunction(new ModMenuItemFunctionConfig
-				{
-					ID = "UpCSKB_MoneyToDeposit",
-					Title = "Số tiền kí gửi khi x99 cskb",
-					Description = mSystem.numberTostring(moneyToDeposit),
-					Action = OpenTFInputMoneyToDeposit
-				}));
-			}
-
-			modMenuItemValues = values.ToArray();
-			modMenuItemFunctions = functions.ToArray();
+				Name = "Khi x99 cskb kí gửi với giá " + mSystem.numberTostring(moneyToDeposit),
+				Description = "Nhập giá tiền kí gửi",
+				OnClick = OpenTFInputMoneyToDeposit,
+				IsInput = true
+			});
 		}
 
 		static void SetTab(Panel p)
 		{
-			SetTabPanelTemplates.setTabListTemplate(p, modMenuItemValues, modMenuItemFunctions);
-			p.tabName[CustomPanelMenu.TYPE_CUSTOM_PANEL_MENU] = new[]
-			{
-				new[]
-				{
-					"Settings"
-				},
-				new[]
-				{
-					"Actions"
-				}
-			};
+			SetTabPanelTemplates.setTabListTemplate(p, panelItems);
 		}
 
-		static void DoFire(Panel p)
+		static void DoFire(Panel panel)
 		{
-			if (p.currentTabIndex == 0)
-			{
-				DoFireValues(p);
-			}
-			else if (p.currentTabIndex == 1)
-			{
-				DoFireFunction(p);
-			}
-		}
-
-		static void DoFireValues(Panel p)
-		{
-			if (p.selected < 0 || p.selected >= modMenuItemValues.Length)
-			{
+			InfoDlg.hide();
+			if (panel.selected < 0 || panel.selected >= panelItems.Count)
 				return;
-			}
-			modMenuItemValues[p.selected].SwitchSelection();
-			GameScr.info1.addInfo(modMenuItemValues[p.selected].Title + ": " + modMenuItemValues[p.selected].getSelectedValue() + "!", 0);
-		}
 
-		static void DoFireFunction(Panel p)
-		{
-			if (p.selected < 0 || p.selected >= modMenuItemFunctions.Length)
+			CSBKPanelItem item = panelItems[panel.selected];
+			item.OnClick?.Invoke();
+			if (!item.IsInput)
 			{
-				return;
+				LoadItems();
+				SetTab(panel);
 			}
-			p.hide();
-			modMenuItemFunctions[p.selected].Action?.Invoke();
 		}
 
-		static void PaintTabHeader(Panel p, mGraphics g)
+		static void PaintTabHeader(Panel panel, mGraphics g)
 		{
-			PaintPanelTemplates.PaintTabHeaderTemplate(p, g, "Up CSKB Settings");
+			PaintPanelTemplates.PaintTabHeaderTemplate(panel, g, "Up CSKB Settings");
 		}
 
 		static void Paint(Panel p, mGraphics g)
 		{
-			if (p.currentTabIndex == 0)
+			PaintPanelTemplates.PaintCollectionCaptionAndDescriptionTemplate(p, g, panelItems, x => x.Name, x => x.Description);
+		}
+
+		static string CurrentActionOnFullBagToString()
+		{
+			switch (actionOnFullBag)
 			{
-				PaintValues(p, g);
-			}
-			else if (p.currentTabIndex == 1)
-			{
-				PaintFunctions(p, g);
+			case ActionOnFullBag.PutToBox:
+				return "Chuyển vào rương";
+			case ActionOnFullBag.Deposit:
+				return "Kí gửi";
+			case ActionOnFullBag.Sell:
+				return "Bán vào cửa hàng";
+			default:
+				return "Không xác định";
 			}
 		}
 
-		static void PaintValues(Panel p, mGraphics g)
+		static void ApplyActionOnFullBag()
 		{
-			if (modMenuItemValues == null || modMenuItemValues.Length != p.currentListLength)
-				return;
-			int offset = System.Math.Max(p.cmy / p.ITEM_HEIGHT, 0);
-			for (int i = offset; i < Mathf.Clamp(offset + p.hScroll / p.ITEM_HEIGHT + 2, 0, p.currentListLength); i++)
-			{
-				int xScroll = p.xScroll;
-				int yScroll = p.yScroll + i * p.ITEM_HEIGHT;
-				int wScroll = p.wScroll;
-				int itemHeight = p.ITEM_HEIGHT - 1;
-				ModMenuItemValues item = modMenuItemValues[i];
-				g.setColor(i != p.selected ? 0xE7DFD2 : 0xF9FF4A);
-				g.fillRect(xScroll, yScroll, wScroll, itemHeight);
-				mFont.tahoma_7_green2.drawString(g, i + 1 + ". " + item.Title, xScroll + 7, yScroll, 0);
-				string displayValue = item.Values != null ? item.getSelectedValue() : item.Description;
-				mFont.tahoma_7_blue.drawString(g, Utils.TrimUntilFit(displayValue, style, p.wScroll - 5), xScroll + 7, yScroll + 11, 0);
-			}
-			p.paintScrollArrow(g);
-		}
-
-		static void PaintFunctions(Panel p, mGraphics g)
-		{
-			if (modMenuItemFunctions == null || modMenuItemFunctions.Length != p.currentListLength)
-				return;
-			int offset = System.Math.Max(p.cmy / p.ITEM_HEIGHT, 0);
-			for (int i = offset; i < Mathf.Clamp(offset + p.hScroll / p.ITEM_HEIGHT + 2, 0, p.currentListLength); i++)
-			{
-				int xScroll = p.xScroll;
-				int yScroll = p.yScroll + i * p.ITEM_HEIGHT;
-				int wScroll = p.wScroll;
-				int itemHeight = p.ITEM_HEIGHT - 1;
-				ModMenuItemFunction item = modMenuItemFunctions[i];
-				g.setColor(i != p.selected ? 0xE7DFD2 : 0xF9FF4A);
-				g.fillRect(xScroll, yScroll, wScroll, itemHeight);
-				mFont.tahoma_7_green2.drawString(g, i + 1 + ". " + item.Title, xScroll + 7, yScroll, 0);
-				mFont.tahoma_7_blue.drawString(g, Utils.TrimUntilFit(item.Description, style, p.wScroll - 5), xScroll + 7, yScroll + 11, 0);
-			}
-			p.paintScrollArrow(g);
+			ApplyActionOnFullBag(
+				(ActionOnFullBag)(((int)actionOnFullBag + 1) % Enum.GetValues(typeof(ActionOnFullBag)).Length),
+				true,
+				false
+			);
 		}
 
 		static void ApplyActionOnFullBag(ActionOnFullBag action, bool saveRms, bool showInfo)

@@ -5057,6 +5057,10 @@ public class Char : IMapObject
 
 	public void setSkillPaint(SkillPaint skillPaint, int sType)
 	{
+		if (skillPaint == null)
+		{
+			return;
+		}
 		if (GameEvents.OnUseSkill(this))
 		{
 			return;
@@ -5085,7 +5089,7 @@ public class Char : IMapObject
 				return;
 			}
 		}
-		Res.outz("skill id= " + skillPaint.id);
+
 		if ((me && dart != null) || TileMap.isOfflineMap())
 		{
 			return;

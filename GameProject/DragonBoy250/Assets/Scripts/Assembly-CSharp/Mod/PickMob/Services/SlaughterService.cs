@@ -13,7 +13,7 @@ namespace Mod.PickMob.Services
 
 		public static IEnumerator DoSlaughter(Char myChar, bool isUseTDLT)
 		{
-			if (myChar.isCharge || myChar.stone)
+			if (myChar.isCharge || myChar.stone || myChar.isStandAndCharge || myChar.isFlyAndCharge)
 			{
 				yield return new WaitForSecondsRealtime(ATTACK_DELAY);
 				yield break;

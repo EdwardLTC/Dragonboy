@@ -16,37 +16,37 @@ public class Skill
 
 	public const sbyte SKILL_CLICK_LIVE = 4;
 
-	public SkillTemplate template;
-
-	public short skillId;
-
-	public int point;
-
-	public long powRequire;
-
 	public int coolDown;
 
-	public long lastTimeUseThisSkill;
+	public short curExp;
+
+	public short damage;
 
 	public int dx;
 
 	public int dy;
 
-	public int maxFight;
+	public long lastTimeUseThisSkill;
 
 	public int manaUse;
+
+	public int maxFight;
+
+	public string moreInfo;
 
 	public SkillOption[] options;
 
 	public bool paintCanNotUseSkill;
 
-	public short damage;
+	public int point;
 
-	public string moreInfo;
+	public long powRequire;
 
 	public short price;
 
-	public short curExp;
+	public short skillId;
+
+	public SkillTemplate template;
 
 	public string strCurExp()
 	{
@@ -69,14 +69,14 @@ public class Skill
 			return coolDown / 1000 + string.Empty;
 		}
 		int num = coolDown % 1000;
-		return coolDown / 1000 + "." + ((num % 100 != 0) ? (num / 10) : (num / 100));
+		return coolDown / 1000 + "." + (num % 100 != 0 ? num / 10 : num / 100);
 	}
 
 	public void paint(int x, int y, mGraphics g)
 	{
 		if (GameEvents.OnSkillPaint(this, x, y, g))
 		{
-			return;	
+			return;
 		}
 		SmallImage.drawSmallImage(g, template.iconId, x, y, 0, StaticObj.VCENTER_HCENTER);
 		long num = mSystem.currentTimeMillis();
@@ -95,5 +95,10 @@ public class Skill
 		{
 			paintCanNotUseSkill = false;
 		}
+	}
+
+	public string ToState()
+	{
+		return template.name + " - " + "coolDown " + coolDown + " - " + "paintCanNotUseSkill " + paintCanNotUseSkill + " - " + "lastTimeUseThisSkill " + lastTimeUseThisSkill;
 	}
 }
